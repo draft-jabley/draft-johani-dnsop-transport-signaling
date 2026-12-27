@@ -146,8 +146,8 @@ owner name of the SVCB record ({{Section 2.5.2 of RFC9460}}), which begins with
 "_dns" and does not normally have address records.
 
 The TargetName is also the name that resolvers use to authenticate the nameserver
-({{authentication}}). Operators SHOULD configure nameservers with certificates
-that are valid for the TargetName.
+({{authentication}}). A nameserver MUST present a certificate that is valid for the
+TargetName. Resolvers will otherwise use Do53, as if there were no signal.
 
 A nameserver known by more than one name needs a signal for each of them.
 AliasMode allows all of them to refer to a signal maintained in one place.
@@ -279,12 +279,13 @@ transport to prefer, are matters for local policy.
 The records in a signal do not affect the choice of nameserver from a zone's
 NS RRSet.
 
-## Fallback to Do53
+## Fallback to Do53 {#fallback}
 
 A resolver that uses signals is SVCB-optional, as defined in
 {{Section 3 of RFC9460}}. If there is no signal, if the signal cannot be
 obtained for any reason, or if a connection using a transport listed in the
-signal fails, the resolver MUST fall back to Do53.
+signal fails, the resolver MUST fall back to Do53. Failure to authenticate the
+nameserver is a connection failure ({{authentication}}).
 
 This is different from the general advice in {{Section 3.1 of RFC9460}} and
 {{Section 8.2 of RFC9461}}, which is intended for clients that can treat
@@ -318,11 +319,17 @@ protected by DNSSEC. Even successful authentication of a nameserver
 therefore does not show that the nameserver is authoritative for the zone
 ({{Section 6 of RFC9461}}).
 
-{{Section 8.1 of RFC9461}} requires clients to authenticate the server. That
-requirement does not apply to a resolver using a signal as described in this
-document. The resolver MAY attempt to authenticate the nameserver, but MUST
-NOT treat failure to do so as a connection failure. The alternative is Do53,
-which offers no authentication either.
+As required by {{Section 8.1 of RFC9461}}, a resolver that connects to a nameserver
+using a transport listed in a signal MUST attempt to authenticate the nameserver,
+and MUST NOT send queries over the connection until it has succeeded. It MUST treat
+failure to authenticate the nameserver as a connection failure, and fall back to
+Do53 ({{fallback}}).
+
+This is different from {{RFC9539}}, in which resolvers accept any certificate. There,
+the resolver is guessing that an encrypted transport is available. Here, the
+operator has said that it is, and can be expected to have configured it correctly.
+
+This document does not specify which trust anchors a resolver uses.
 
 ## Connection Reuse
 
@@ -359,6 +366,11 @@ port. An attacker able to forge a signal can usually forge the address records
 of the nameserver too, and so gains little. {{Section 4.2 of RFC9461}}
 describes attacks that use the "port" SvcParam, and restrictions on its use
 that limit them.
+
+An attacker that can interfere with a connection can cause authentication to fail,
+and so cause the resolver to send its queries over Do53, where they can be read by
+anybody on the path. Accepting the connection without authentication would hide the
+queries from passive observers, but not from the attacker.
 
 If a signal is not protected by DNSSEC, an attacker can also replace the TargetName
 with a name for which it has a valid certificate. Successful authentication then
