@@ -416,9 +416,10 @@ The use of the "_dns" node name with SVCB records is already registered, by
 {:numbered="false"}
 
 This text is derived from an earlier version of this document, written by the
-other authors. The idea of using SVCB SvcParams for transport signaling
-originated with the work on DELEG {{?I-D.ietf-deleg}}. That earlier version
-also acknowledged the participants of the DELEG Working Group, Peter
+other authors. Similar uses of SVCB records for authoritative nameservers were
+described in 2021 in {{?I-D.rescorla-dprive-adox-latest}}. DELEG
+{{?I-D.ietf-deleg}} also uses SvcParams to describe nameservers. That earlier version
+acknowledged the participants of the DELEG Working Group, Peter
 Thomassen, Christian Elmerot, John Todd, Peter Koch, Willem Toorop and
 Peter van Dijk.
 

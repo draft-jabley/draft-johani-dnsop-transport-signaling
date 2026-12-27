@@ -15,6 +15,7 @@ Compared with `draft-johani-dnsop-transport-signaling-03` (2 November 2026).
 | Rules are given for including signals in the additional section: whole RRSets only, with RRSIGs if signed, and never setting TC. | The original leaves this to implementations, and describes one method in an appendix. |
 | An operator must add a transport before signaling it, and must stop signaling it before removing it. | Not covered in the original. |
 | A resolver must not wait for one signal in order to obtain another. | Avoids circular dependencies between nameservers. Not covered in the original. |
+| The acknowledgments no longer say that the idea of using SVCB SvcParams for transport signaling originated with DELEG. | `draft-rescorla-dprive-adox-latest-00` described SVCB records at `_dns.<nameserver name>` in February 2021. The first DELEG draft is from January 2024. |
 | DELEG is mentioned only in the acknowledgments. | The original ranks signals found using DELEG above these. That seems like something for DELEG to specify. |
 
 ## Kept
