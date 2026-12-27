@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Authoritative DNS Transport Signaling</title>
+<meta content="Johan Stenstam" name="author">
+<meta content="Leon Fernandez" name="author">
+<meta content="Erik Bergström" name="author">
+<meta content="Philip Homburg" name="author">
+<meta content="Sara Dickinson" name="author">
+<meta content="Joe Abley" name="author">
+<meta content="
+       Operators of authoritative DNS servers can offer DNS service over
+encrypted transports as well as over UDP and TCP. This document
+describes how an operator uses SVCB records to publish the encrypted
+transports that a nameserver accepts, and how a recursive resolver
+obtains and uses those records. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="dns" name="keyword">
+<meta content="svcb" name="keyword">
+<meta content="transport" name="keyword">
+<meta content="draft-johani-dnsop-transport-signaling-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-johani-dnsop-transport-signaling.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">DNS Transport Signaling</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Stenstam, et al.</td>
+<td class="center">Expires 30 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Domain Name System Operations</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-johani-dnsop-transport-signaling-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-27" class="published">27 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-30">30 June 2027</time></dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">J. Stenstam</div>
+<div class="org">The Swedish Internet Foundation</div>
+</div>
+<div class="author">
+      <div class="author-name">L. Fernandez</div>
+<div class="org">The Swedish Internet Foundation</div>
+</div>
+<div class="author">
+      <div class="author-name">E. Bergström</div>
+<div class="org">The Swedish Internet Foundation</div>
+</div>
+<div class="author">
+      <div class="author-name">P. Homburg</div>
+<div class="org">NLnet Labs</div>
+</div>
+<div class="author">
+      <div class="author-name">S. Dickinson</div>
+<div class="org">Sinodun IT</div>
+</div>
+<div class="author">
+      <div class="author-name">J. Abley</div>
+<div class="org">Cloudflare</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Authoritative DNS Transport Signaling</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">Operators of authoritative DNS servers can offer DNS service over
+encrypted transports as well as over UDP and TCP. This document
+describes how an operator uses SVCB records to publish the encrypted
+transports that a nameserver accepts, and how a recursive resolver
+obtains and uses those records.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<section class="note" id="section-note.1">
+      <h2 id="name-unaffiliated-side-project">
+<a href="#name-unaffiliated-side-project" class="section-name selfRef">Unaffiliated Side Project</a>
+      </h2>
+<p id="section-note.1-1">This text is an unaffiliated side-project by Joe Abley. It is not a
+revision of the Internet-Draft of the same name, and it has not yet
+been discussed with the anarchic collective that wrote that draft. The
+other authors are listed because this text is derived from their work.
+They have not reviewed it, and should not be assumed to agree with it.
+It has not been submitted to the IETF.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 30 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-publishing-a-signal" class="internal xref">Publishing a Signal</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1" class="keepWithNext"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-owner-name" class="internal xref">Owner Name</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-contents" class="internal xref">Contents</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-adding-and-removing-transpo" class="internal xref">Adding and Removing Transports</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-dnssec" class="internal xref">DNSSEC</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-obtaining-a-signal" class="internal xref">Obtaining a Signal</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-direct-queries" class="internal xref">Direct Queries</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-signals-in-additional-data" class="internal xref">Signals in Additional Data</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.1">
+                    <p id="section-toc.1-1.4.2.2.2.1.1"><a href="#section-4.2.1" class="auto internal xref">4.2.1</a>.  <a href="#name-the-dts-option" class="internal xref">The DTS Option</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.2">
+                    <p id="section-toc.1-1.4.2.2.2.2.1"><a href="#section-4.2.2" class="auto internal xref">4.2.2</a>.  <a href="#name-including-signals-in-respon" class="internal xref">Including Signals in Responses</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.3">
+                    <p id="section-toc.1-1.4.2.2.2.3.1"><a href="#section-4.2.3" class="auto internal xref">4.2.3</a>.  <a href="#name-using-signals-from-response" class="internal xref">Using Signals from Responses</a></p>
+</li>
+                </ul>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-using-a-signal" class="internal xref">Using a Signal</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-processing-svcb-records" class="internal xref">Processing SVCB Records</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-selecting-a-transport" class="internal xref">Selecting a Transport</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-fallback-to-do53" class="internal xref">Fallback to Do53</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-resolvers-that-require-encr" class="internal xref">Resolvers That Require Encryption</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.5">
+                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-server-authentication" class="internal xref">Server Authentication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.6">
+                <p id="section-toc.1-1.5.2.6.1"><a href="#section-5.6" class="auto internal xref">5.6</a>.  <a href="#name-connection-reuse" class="internal xref">Connection Reuse</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-operational-considerations" class="internal xref">Operational Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">Recursive resolvers send queries to authoritative nameservers over UDP
+and TCP port 53. DNS over TLS (DoT) <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span>, DNS over HTTPS (DoH)
+<span>[<a href="#RFC8484" class="cite xref">RFC8484</a>]</span> and DNS over QUIC (DoQ) <span>[<a href="#RFC9250" class="cite xref">RFC9250</a>]</span> can also be used, but a
+resolver needs to know which of them a nameserver accepts.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2"><span>[<a href="#RFC9461" class="cite xref">RFC9461</a>]</span> specifies how SVCB records <span>[<a href="#RFC9460" class="cite xref">RFC9460</a>]</span> describe the
+transports accepted by a DNS server that is identified by name. It
+applies to DNS servers in general, and leaves the details of particular
+uses to other documents. This document specifies its use for
+authoritative nameservers, which are identified by name in NS records.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">The records describe a nameserver, not the zones that it serves. A
+single SVCB RRSet is sufficient for every zone served by a nameserver,
+and no change is needed to those zones or to their parents.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">A resolver can also discover encrypted transports by trying them, as
+described in <span>[<a href="#RFC9539" class="cite xref">RFC9539</a>]</span>. The mechanism in this document allows the
+operator of a nameserver to say which transports are available, so that a
+resolver does not have to guess.<a href="#section-1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="conventions-and-definitions">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">DNS terminology is used as described in <span>[<a href="#RFC9499" class="cite xref">RFC9499</a>]</span>. SVCB terminology,
+including AliasMode, ServiceMode, SvcPriority, TargetName and SvcParam, is
+used as described in <span>[<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>.<a href="#section-2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-3">
+        <dt id="section-2-3.1">Nameserver name:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.2">
+          <p id="section-2-3.2.1">The name of an authoritative nameserver, as it appears in the RDATA of
+an NS record.<a href="#section-2-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.3">Do53:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">
+          <p id="section-2-3.4.1">DNS over UDP or TCP, on port 53, without encryption.<a href="#section-2-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.5">Signal:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.6">
+          <p id="section-2-3.6.1">The SVCB RRSet that describes the transports accepted by a nameserver,
+published as described in <a href="#publishing" class="auto internal xref">Section 3</a>.<a href="#section-2-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="publishing">
+<section id="section-3">
+      <h2 id="name-publishing-a-signal">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-publishing-a-signal" class="section-name selfRef">Publishing a Signal</a>
+      </h2>
+<div id="owner-name">
+<section id="section-3.1">
+        <h3 id="name-owner-name">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-owner-name" class="section-name selfRef">Owner Name</a>
+        </h3>
+<p id="section-3.1-1">A signal is published at the name formed by adding the label "_dns" to the
+front of the nameserver name, as specified in <span><a href="https://rfc-editor.org/rfc/rfc9461#section-3" class="relref">Section 3</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>. For
+example, the signal for the nameserver ns1.example.net is published at
+_dns.ns1.example.net.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="contents">
+<section id="section-3.2">
+        <h3 id="name-contents">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-contents" class="section-name selfRef">Contents</a>
+        </h3>
+<p id="section-3.2-1">The contents of a signal are as specified in <span>[<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>. The "alpn"
+SvcParam lists the encrypted transports that the nameserver accepts. For
+example, a nameserver that accepts DoT and DoQ on their default ports has
+the following signal:<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<div class="lang-dns-rr sourcecode" id="section-3.2-2">
+<pre>
+_dns.ns1.example.net. 3600 IN SVCB 1 ns1.example.net. alpn=dot,doq
+</pre><a href="#section-3.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.2-3">The TargetName is the name whose addresses are used to connect, which is usually
+the nameserver name. A TargetName of "." is not useful here. It refers to the
+owner name of the SVCB record (<span><a href="https://rfc-editor.org/rfc/rfc9460#section-2.5.2" class="relref">Section 2.5.2</a> of [<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>), which begins with
+"_dns" and does not normally have address records.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-4">The TargetName is also the name that resolvers use to authenticate the nameserver
+(<a href="#authentication" class="auto internal xref">Section 5.5</a>). A nameserver <span class="bcp14">MUST</span> present a certificate that is valid for the
+TargetName. Resolvers will otherwise behave as if the connection had failed.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.2-5">A nameserver known by more than one name needs a signal for each of them.
+AliasMode allows all of them to refer to a signal maintained in one place.
+In this example, the operator of example.org uses names in its own zone
+for nameservers operated by example.net:<a href="#section-3.2-5" class="pilcrow">¶</a></p>
+<div class="lang-dns-rr sourcecode" id="section-3.2-6">
+<pre>
+_dns.ns1.example.org. 3600 IN SVCB 0 _dns.ns1.example.net.
+</pre><a href="#section-3.2-6" class="pilcrow">¶</a>
+</div>
+<p id="section-3.2-7">A signal <span class="bcp14">MUST</span> list only transports that are available at every address of
+the TargetName.<a href="#section-3.2-7" class="pilcrow">¶</a></p>
+<p id="section-3.2-8">A signal cannot indicate that Do53 is unavailable. A nameserver <span class="bcp14">MUST</span>
+continue to accept queries over Do53.<a href="#section-3.2-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="adding-and-removing-transports">
+<section id="section-3.3">
+        <h3 id="name-adding-and-removing-transpo">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-adding-and-removing-transpo" class="section-name selfRef">Adding and Removing Transports</a>
+        </h3>
+<p id="section-3.3-1">An operator <span class="bcp14">MUST</span> make a transport available at a nameserver before
+including it in the nameserver's signal. Before making a transport
+unavailable, an operator <span class="bcp14">MUST</span> remove it from the signal, and wait for the
+previous signal to expire from caches.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="dnssec">
+<section id="section-3.4">
+        <h3 id="name-dnssec">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-dnssec" class="section-name selfRef">DNSSEC</a>
+        </h3>
+<p id="section-3.4-1">Signing the zone that contains a signal is a good idea, because it allows a
+validating resolver to detect a signal that has been modified. It is not
+required. Operators can publish signals in unsigned zones, and resolvers can use
+signals that have not been validated.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="obtaining">
+<section id="section-4">
+      <h2 id="name-obtaining-a-signal">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-obtaining-a-signal" class="section-name selfRef">Obtaining a Signal</a>
+      </h2>
+<p id="section-4-1">A resolver <span class="bcp14">MAY</span> obtain a signal by sending a query for it
+(<a href="#probe" class="auto internal xref">Section 4.1</a>), by asking for it to be included in the responses to other
+queries (<a href="#passive" class="auto internal xref">Section 4.2</a>), or both. Which of them to use, and when, is a matter
+for local policy.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<div id="probe">
+<section id="section-4.1">
+        <h3 id="name-direct-queries">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-direct-queries" class="section-name selfRef">Direct Queries</a>
+        </h3>
+<p id="section-4.1-1">A resolver obtains the signal for a nameserver by resolving its owner
+name with QTYPE=SVCB, following the procedure in <span><a href="https://rfc-editor.org/rfc/rfc9460#section-3" class="relref">Section 3</a> of [<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">The resolver might need to send this query to the nameserver that the signal
+describes, or to resolve the names of other nameservers that have signals of
+their own. To avoid circular dependencies, a resolver <span class="bcp14">MUST NOT</span> wait for one
+signal in order to obtain another.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-3">A resolver <span class="bcp14">SHOULD NOT</span> delay other queries to a nameserver while obtaining
+its signal.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="passive">
+<section id="section-4.2">
+        <h3 id="name-signals-in-additional-data">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-signals-in-additional-data" class="section-name selfRef">Signals in Additional Data</a>
+        </h3>
+<div id="the-dts-option">
+<section id="section-4.2.1">
+          <h4 id="name-the-dts-option">
+<a href="#section-4.2.1" class="section-number selfRef">4.2.1. </a><a href="#name-the-dts-option" class="section-name selfRef">The DTS Option</a>
+          </h4>
+<p id="section-4.2.1-1">The DNS Transport Signaling (DTS) EDNS(0) option <span>[<a href="#RFC6891" class="cite xref">RFC6891</a>]</span> asks an
+authoritative nameserver to include signals in the additional section of
+its response. It has the OPTION-CODE TBD, and has no OPTION-DATA:
+OPTION-LENGTH <span class="bcp14">MUST</span> be 0.<a href="#section-4.2.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.1-2">A resolver <span class="bcp14">MAY</span> include the DTS option in a query sent to an authoritative
+nameserver. A resolver <span class="bcp14">SHOULD</span> omit it when it already has the signals that
+it needs.<a href="#section-4.2.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="including-signals-in-responses">
+<section id="section-4.2.2">
+          <h4 id="name-including-signals-in-respon">
+<a href="#section-4.2.2" class="section-number selfRef">4.2.2. </a><a href="#name-including-signals-in-respon" class="section-name selfRef">Including Signals in Responses</a>
+          </h4>
+<p id="section-4.2.2-1">A nameserver that receives a query with the DTS option, and that is
+authoritative for the zone containing the QNAME, <span class="bcp14">SHOULD</span> include in the
+additional section the signal for each nameserver in the apex NS RRSet of
+that zone for which it has the data. If the signal is in AliasMode, the
+nameserver <span class="bcp14">SHOULD</span> also include the SVCB RRSet at the TargetName, if it has the
+data.<a href="#section-4.2.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.2-2">Signals are included subject to the following:<a href="#section-4.2.2-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.2.2-3.1">
+              <p id="section-4.2.2-3.1.1">An SVCB RRSet is either included completely or not at all.<a href="#section-4.2.2-3.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-4.2.2-3.2">
+              <p id="section-4.2.2-3.2.1">If the SVCB RRSet is signed and the query had the DO bit set, the RRSIG
+records that cover it are also included. If they do not fit, the SVCB RRSet
+is omitted.<a href="#section-4.2.2-3.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-4.2.2-3.3">
+              <p id="section-4.2.2-3.3.1">The TC bit <span class="bcp14">MUST NOT</span> be set because a signal was omitted.<a href="#section-4.2.2-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="section-4.2.2-4">A nameserver <span class="bcp14">SHOULD NOT</span> include signals in the response to a query without the
+DTS option, except where another specification calls for it, such as in the
+response to a query for an SVCB record (<span><a href="https://rfc-editor.org/rfc/rfc9460#section-4.1" class="relref">Section 4.1</a> of [<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>).<a href="#section-4.2.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="using-signals-from-responses">
+<section id="section-4.2.3">
+          <h4 id="name-using-signals-from-response">
+<a href="#section-4.2.3" class="section-number selfRef">4.2.3. </a><a href="#name-using-signals-from-response" class="section-name selfRef">Using Signals from Responses</a>
+          </h4>
+<p id="section-4.2.3-1">A resolver uses an SVCB RRSet from the additional section of a response as
+a signal only if<a href="#section-4.2.3-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.2.3-2.1">
+              <p id="section-4.2.3-2.1.1">the query included the DTS option, and<a href="#section-4.2.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-4.2.3-2.2">
+              <p id="section-4.2.3-2.2.1">the owner name of the RRSet is the signal name for a nameserver of the
+zone that the response came from, or is the TargetName of an AliasMode
+record at such a name.<a href="#section-4.2.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="section-4.2.3-3">The resolver <span class="bcp14">MUST</span> ignore any other SVCB RRSet in the additional section for
+the purposes of this document.<a href="#section-4.2.3-3" class="pilcrow">¶</a></p>
+<p id="section-4.2.3-4">A signal obtained from the additional section and not validated using DNSSEC
+<span class="bcp14">MUST NOT</span> be used for any purpose other than selecting a transport. In
+particular, it is not returned in answers to other queries
+(<span><a href="https://rfc-editor.org/rfc/rfc2181#section-5.4.1" class="relref">Section 5.4.1</a> of [<a href="#RFC2181" class="cite xref">RFC2181</a>]</span>).<a href="#section-4.2.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="using">
+<section id="section-5">
+      <h2 id="name-using-a-signal">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-using-a-signal" class="section-name selfRef">Using a Signal</a>
+      </h2>
+<div id="processing-svcb-records">
+<section id="section-5.1">
+        <h3 id="name-processing-svcb-records">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-processing-svcb-records" class="section-name selfRef">Processing SVCB Records</a>
+        </h3>
+<p id="section-5.1-1">A resolver processes a signal as specified in <span><a href="https://rfc-editor.org/rfc/rfc9460#section-3" class="relref">Section 3</a> of [<a href="#RFC9460" class="cite xref">RFC9460</a>]</span> and in
+<span>[<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>. As described in <span><a href="https://rfc-editor.org/rfc/rfc9461#section-4.1" class="relref">Section 4.1</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>, a resolver ignores
+a ServiceMode record that has no "alpn" SvcParam, unless it recognizes
+another SvcParam in the record that indicates a supported protocol. Other
+specifications can use this to extend a signal without affecting resolvers
+that do not support the extension.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">If a resolver has more than one signal for the same nameserver, one that has
+been validated using DNSSEC takes precedence over one that has not.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<p id="section-5.1-3">If a resolver has validated a signal and found it to be bogus, it <span class="bcp14">MUST</span>
+ignore it.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="selecting-a-transport">
+<section id="section-5.2">
+        <h3 id="name-selecting-a-transport">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-selecting-a-transport" class="section-name selfRef">Selecting a Transport</a>
+        </h3>
+<p id="section-5.2-1">A resolver with a signal for a nameserver <span class="bcp14">MAY</span> send queries to that nameserver
+using any transport that the signal lists. Whether to do so, and which
+transport to prefer, are matters for local policy.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<p id="section-5.2-2">The records in a signal do not affect the choice of nameserver from a zone's
+NS RRSet.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="fallback">
+<section id="section-5.3">
+        <h3 id="name-fallback-to-do53">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-fallback-to-do53" class="section-name selfRef">Fallback to Do53</a>
+        </h3>
+<p id="section-5.3-1">Except as described in <a href="#strict" class="auto internal xref">Section 5.4</a>, a resolver that uses signals is SVCB-optional, as
+defined in <span><a href="https://rfc-editor.org/rfc/rfc9460#section-3" class="relref">Section 3</a> of [<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>. If there is no signal, if the signal cannot be
+obtained for any reason, or if a connection using a transport listed in the
+signal fails, the resolver <span class="bcp14">MUST</span> fall back to Do53. Failure to authenticate the
+nameserver is a connection failure (<a href="#authentication" class="auto internal xref">Section 5.5</a>).<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<p id="section-5.3-2">Queries sent using Do53 are sent to the addresses of the nameserver name, as they
+would be if there were no signal. They <span class="bcp14">MUST NOT</span> be sent to the addresses of a
+different TargetName. For example, if the signal for ns1.example.com has a TargetName
+of doh.example.net, and doh.example.net cannot be authenticated, the resolver sends
+its queries to ns1.example.com.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
+<p id="section-5.3-3">This is different from the general advice in <span><a href="https://rfc-editor.org/rfc/rfc9460#section-3.1" class="relref">Section 3.1</a> of [<a href="#RFC9460" class="cite xref">RFC9460</a>]</span> and
+<span><a href="https://rfc-editor.org/rfc/rfc9461#section-8.2" class="relref">Section 8.2</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>, which is intended for clients that can treat
+failure to use an encrypted transport as failure to reach the service.
+<span><a href="https://rfc-editor.org/rfc/rfc9461#section-8.2" class="relref">Section 8.2</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span> allows other specifications to make this change.<a href="#section-5.3-3" class="pilcrow">¶</a></p>
+<p id="section-5.3-4">A resolver <span class="bcp14">SHOULD</span> remember that a transport has failed at a nameserver
+address, and <span class="bcp14">SHOULD NOT</span> try it again at that address for a period of time
+chosen by local policy. <span><a href="https://rfc-editor.org/rfc/rfc9539#section-4" class="relref">Section 4</a> of [<a href="#RFC9539" class="cite xref">RFC9539</a>]</span> describes one way to do
+this.<a href="#section-5.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="strict">
+<section id="section-5.4">
+        <h3 id="name-resolvers-that-require-encr">
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-resolvers-that-require-encr" class="section-name selfRef">Resolvers That Require Encryption</a>
+        </h3>
+<p id="section-5.4-1">A resolver <span class="bcp14">MAY</span> have a local policy, for all of its clients or for some of them, that
+queries are only sent over transports that are encrypted and authenticated. Such a
+resolver does not fall back to Do53. If it cannot send a query to any of a zone's
+nameservers in accordance with the policy, it responds to its client with SERVFAIL.<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+<p id="section-5.4-2">How a client asks for this treatment is outside the scope of this document.<a href="#section-5.4-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authentication">
+<section id="section-5.5">
+        <h3 id="name-server-authentication">
+<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-server-authentication" class="section-name selfRef">Server Authentication</a>
+        </h3>
+<p id="section-5.5-1">The authentication name of a nameserver is the TargetName of the ServiceMode record
+that the resolver is using. <span><a href="https://rfc-editor.org/rfc/rfc9461#section-3" class="relref">Section 3</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span> uses the service name,
+which here would be the nameserver name, unless otherwise specified. This document
+specifies otherwise.<a href="#section-5.5-1" class="pilcrow">¶</a></p>
+<p id="section-5.5-2">The nameserver name is chosen by whoever publishes the NS record. Many different
+names can refer to the same nameserver, and its operator does not generally know
+what they all are, so a nameserver cannot be expected to present a certificate that
+is valid for all of them. Signals for all of those names can lead to the same
+TargetName, which the operator does know.<a href="#section-5.5-2" class="pilcrow">¶</a></p>
+<p id="section-5.5-3">DNSSEC is not required in order to authenticate a nameserver in this way. If the
+signal has not been validated, however, the TargetName might have been supplied by
+an attacker (<a href="#security" class="auto internal xref">Section 7</a>).<a href="#section-5.5-3" class="pilcrow">¶</a></p>
+<p id="section-5.5-4">The names of a zone's nameservers often come from a referral that is not
+protected by DNSSEC. Even successful authentication of a nameserver
+therefore does not show that the nameserver is authoritative for the zone
+(<span><a href="https://rfc-editor.org/rfc/rfc9461#section-6" class="relref">Section 6</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>).<a href="#section-5.5-4" class="pilcrow">¶</a></p>
+<p id="section-5.5-5">As required by <span><a href="https://rfc-editor.org/rfc/rfc9461#section-8.1" class="relref">Section 8.1</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>, a resolver that connects to a nameserver
+using a transport listed in a signal <span class="bcp14">MUST</span> attempt to authenticate the nameserver,
+and <span class="bcp14">MUST NOT</span> send queries over the connection until it has succeeded. It <span class="bcp14">MUST</span> treat
+failure to authenticate the nameserver as a connection failure (<a href="#fallback" class="auto internal xref">Section 5.3</a>).<a href="#section-5.5-5" class="pilcrow">¶</a></p>
+<p id="section-5.5-6">This is different from <span>[<a href="#RFC9539" class="cite xref">RFC9539</a>]</span>, in which resolvers accept any certificate. There,
+the resolver is guessing that an encrypted transport is available. Here, the
+operator has said that it is, and can be expected to have configured it correctly.<a href="#section-5.5-6" class="pilcrow">¶</a></p>
+<p id="section-5.5-7">This document does not specify which trust anchors a resolver uses.<a href="#section-5.5-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="connection-reuse">
+<section id="section-5.6">
+        <h3 id="name-connection-reuse">
+<a href="#section-5.6" class="section-number selfRef">5.6. </a><a href="#name-connection-reuse" class="section-name selfRef">Connection Reuse</a>
+        </h3>
+<p id="section-5.6-1">Establishing an encrypted connection costs more than sending a query over
+one. Resolvers <span class="bcp14">SHOULD</span> reuse connections, as described in
+<span><a href="https://rfc-editor.org/rfc/rfc7766#section-6.2.1" class="relref">Section 6.2.1</a> of [<a href="#RFC7766" class="cite xref">RFC7766</a>]</span>, <span><a href="https://rfc-editor.org/rfc/rfc7858#section-3.4" class="relref">Section 3.4</a> of [<a href="#RFC7858" class="cite xref">RFC7858</a>]</span> and
+<span><a href="https://rfc-editor.org/rfc/rfc9250#section-5.5" class="relref">Section 5.5</a> of [<a href="#RFC9250" class="cite xref">RFC9250</a>]</span>.<a href="#section-5.6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="operational-considerations">
+<section id="section-6">
+      <h2 id="name-operational-considerations">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-operational-considerations" class="section-name selfRef">Operational Considerations</a>
+      </h2>
+<p id="section-6-1">A nameserver operator has no control over how many resolvers use a signal, or
+how quickly they begin to do so. Operators should expect the number of
+encrypted connections to increase soon after a signal is published, and might
+choose to begin with a subset of their nameservers.
+<span>[<a href="#I-D.johani-dnsop-svcb-oots" class="cite xref">I-D.johani-dnsop-svcb-oots</a>]</span> describes a transitional mechanism that allows
+an operator to increase the use of encrypted transports gradually.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">Including signals in additional data makes responses larger. This affects
+only responses to queries with the DTS option, and nameservers can omit
+signals that do not fit (<a href="#passive" class="auto internal xref">Section 4.2</a>).<a href="#section-6-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="security">
+<section id="section-7">
+      <h2 id="name-security-considerations">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-7-1">An attacker that can modify responses to a resolver can remove, replace or
+forge a signal that is not protected by DNSSEC, and can remove one that is
+from the additional section of a response.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-2">Removing a signal, or replacing it with one that lists transports that do not
+work, causes the resolver to use Do53, as it would have done without this
+document, unless it requires encryption (<a href="#strict" class="auto internal xref">Section 5.4</a>).<a href="#section-7-2" class="pilcrow">¶</a></p>
+<p id="section-7-3">A forged signal might direct queries to a different TargetName, address or
+port. An attacker able to forge a signal can usually forge the address records
+of the nameserver too, and so gains little. <span><a href="https://rfc-editor.org/rfc/rfc9461#section-4.2" class="relref">Section 4.2</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>
+describes attacks that use the "port" SvcParam, and restrictions on its use
+that limit them.<a href="#section-7-3" class="pilcrow">¶</a></p>
+<p id="section-7-4">An attacker that can interfere with a connection can cause authentication to fail,
+and so cause the resolver to send its queries over Do53, where they can be read by
+anybody on the path. Accepting the connection without authentication would hide the
+queries from passive observers, but not from the attacker. A resolver that requires
+encryption is not affected in this way (<a href="#strict" class="auto internal xref">Section 5.4</a>), but the attacker can prevent it
+from resolving names.<a href="#section-7-4" class="pilcrow">¶</a></p>
+<p id="section-7-5">If a signal is not protected by DNSSEC, an attacker can also replace the TargetName
+with a name for which it has a valid certificate. Successful authentication then
+shows only that the resolver has connected to the server named in the signal that
+it received. <span><a href="https://rfc-editor.org/rfc/rfc9461#section-8.1" class="relref">Section 8.1</a> of [<a href="#RFC9461" class="cite xref">RFC9461</a>]</span> avoids this by using an authentication name
+that does not come from an SVCB record, which is not practical here
+(<a href="#authentication" class="auto internal xref">Section 5.5</a>).<a href="#section-7-5" class="pilcrow">¶</a></p>
+<p id="section-7-6">The answers that a resolver receives are protected by DNSSEC, where it is
+used, in the same way over any transport.<a href="#section-7-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-8">
+      <h2 id="name-iana-considerations">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-8-1">IANA is requested to add the following entry to the "DNS EDNS0 Option Codes
+(OPT)" registry in the "Domain Name System (DNS) Parameters" registry group:<a href="#section-8-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-1">
+        <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Value</th>
+            <th class="text-left" rowspan="1" colspan="1">Name</th>
+            <th class="text-left" rowspan="1" colspan="1">Status</th>
+            <th class="text-left" rowspan="1" colspan="1">Reference</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">TBD</td>
+            <td class="text-left" rowspan="1" colspan="1">DTS</td>
+            <td class="text-left" rowspan="1" colspan="1">Standard</td>
+            <td class="text-left" rowspan="1" colspan="1">this document</td>
+          </tr>
+        </tbody>
+      </table>
+<p id="section-8-3">The use of the "_dns" node name with SVCB records is already registered, by
+<span>[<a href="#RFC9461" class="cite xref">RFC9461</a>]</span>.<a href="#section-8-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-9">
+      <h2 id="name-references">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-9.1">
+        <h3 id="name-normative-references">
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6891">[RFC6891]</dt>
+        <dd>
+<span class="refAuthor">Damas, J.</span>, <span class="refAuthor">Graff, M.</span>, and <span class="refAuthor">P. Vixie</span>, <span class="refTitle">"Extension Mechanisms for DNS (EDNS(0))"</span>, <span class="seriesInfo">STD 75</span>, <span class="seriesInfo">RFC 6891</span>, <span class="seriesInfo">DOI 10.17487/RFC6891</span>, <time datetime="2013-04" class="refDate">April 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6891">https://www.rfc-editor.org/rfc/rfc6891</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7858">[RFC7858]</dt>
+        <dd>
+<span class="refAuthor">Hu, Z.</span>, <span class="refAuthor">Zhu, L.</span>, <span class="refAuthor">Heidemann, J.</span>, <span class="refAuthor">Mankin, A.</span>, <span class="refAuthor">Wessels, D.</span>, and <span class="refAuthor">P. Hoffman</span>, <span class="refTitle">"Specification for DNS over Transport Layer Security (TLS)"</span>, <span class="seriesInfo">RFC 7858</span>, <span class="seriesInfo">DOI 10.17487/RFC7858</span>, <time datetime="2016-05" class="refDate">May 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7858">https://www.rfc-editor.org/rfc/rfc7858</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8484">[RFC8484]</dt>
+        <dd>
+<span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">P. McManus</span>, <span class="refTitle">"DNS Queries over HTTPS (DoH)"</span>, <span class="seriesInfo">RFC 8484</span>, <span class="seriesInfo">DOI 10.17487/RFC8484</span>, <time datetime="2018-10" class="refDate">October 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8484">https://www.rfc-editor.org/rfc/rfc8484</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9250">[RFC9250]</dt>
+        <dd>
+<span class="refAuthor">Huitema, C.</span>, <span class="refAuthor">Dickinson, S.</span>, and <span class="refAuthor">A. Mankin</span>, <span class="refTitle">"DNS over Dedicated QUIC Connections"</span>, <span class="seriesInfo">RFC 9250</span>, <span class="seriesInfo">DOI 10.17487/RFC9250</span>, <time datetime="2022-05" class="refDate">May 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9250">https://www.rfc-editor.org/rfc/rfc9250</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9460">[RFC9460]</dt>
+        <dd>
+<span class="refAuthor">Schwartz, B.</span>, <span class="refAuthor">Bishop, M.</span>, and <span class="refAuthor">E. Nygren</span>, <span class="refTitle">"Service Binding and Parameter Specification via the DNS (SVCB and HTTPS Resource Records)"</span>, <span class="seriesInfo">RFC 9460</span>, <span class="seriesInfo">DOI 10.17487/RFC9460</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9460">https://www.rfc-editor.org/rfc/rfc9460</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9461">[RFC9461]</dt>
+        <dd>
+<span class="refAuthor">Schwartz, B.</span>, <span class="refTitle">"Service Binding Mapping for DNS Servers"</span>, <span class="seriesInfo">RFC 9461</span>, <span class="seriesInfo">DOI 10.17487/RFC9461</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9461">https://www.rfc-editor.org/rfc/rfc9461</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9499">[RFC9499]</dt>
+      <dd>
+<span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">K. Fujiwara</span>, <span class="refTitle">"DNS Terminology"</span>, <span class="seriesInfo">BCP 219</span>, <span class="seriesInfo">RFC 9499</span>, <span class="seriesInfo">DOI 10.17487/RFC9499</span>, <time datetime="2024-03" class="refDate">March 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9499">https://www.rfc-editor.org/rfc/rfc9499</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-9.2">
+        <h3 id="name-informative-references">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.ietf-deleg">[I-D.ietf-deleg]</dt>
+        <dd>
+<span class="refAuthor">Špaček, P.</span>, <span class="refAuthor">Weber, R.</span>, and <span class="refAuthor">Lawrence</span>, <span class="refTitle">"Extensible Delegation for DNS"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-deleg-13</span>, <time datetime="2026-10-28" class="refDate">28 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-deleg-13">https://datatracker.ietf.org/doc/html/draft-ietf-deleg-13</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.johani-dnsop-svcb-oots">[I-D.johani-dnsop-svcb-oots]</dt>
+        <dd>
+<span class="refAuthor">Stenstam, J.</span>, <span class="refAuthor">Homburg, P.</span>, and <span class="refAuthor">J. Abley</span>, <span class="refTitle">"An SVCB Service Parameter for Opportunistic Operator-led Transport Signaling (oots)"</span>, <span class="refContent">Unaffiliated side-project, not the Internet-Draft of the same name</span>, <time datetime="2026-12" class="refDate">December 2026</time>, <span>&lt;<a href="https://github.com/draft-jabley/draft-johani-dnsop-svcb-oots">https://github.com/draft-jabley/draft-johani-dnsop-svcb-oots</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.rescorla-dprive-adox-latest">[I-D.rescorla-dprive-adox-latest]</dt>
+        <dd>
+<span class="refAuthor">Pauly, T.</span>, <span class="refAuthor">Rescorla, E.</span>, <span class="refAuthor">Schinazi, D.</span>, and <span class="refAuthor">C. A. Wood</span>, <span class="refTitle">"Signaling Authoritative DNS Encryption"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-rescorla-dprive-adox-latest-00</span>, <time datetime="2021-02-26" class="refDate">26 February 2021</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-rescorla-dprive-adox-latest-00">https://datatracker.ietf.org/doc/html/draft-rescorla-dprive-adox-latest-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2181">[RFC2181]</dt>
+        <dd>
+<span class="refAuthor">Elz, R.</span> and <span class="refAuthor">R. Bush</span>, <span class="refTitle">"Clarifications to the DNS Specification"</span>, <span class="seriesInfo">RFC 2181</span>, <span class="seriesInfo">DOI 10.17487/RFC2181</span>, <time datetime="1997-07" class="refDate">July 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2181">https://www.rfc-editor.org/rfc/rfc2181</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7766">[RFC7766]</dt>
+        <dd>
+<span class="refAuthor">Dickinson, J.</span>, <span class="refAuthor">Dickinson, S.</span>, <span class="refAuthor">Bellis, R.</span>, <span class="refAuthor">Mankin, A.</span>, and <span class="refAuthor">D. Wessels</span>, <span class="refTitle">"DNS Transport over TCP - Implementation Requirements"</span>, <span class="seriesInfo">RFC 7766</span>, <span class="seriesInfo">DOI 10.17487/RFC7766</span>, <time datetime="2016-03" class="refDate">March 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7766">https://www.rfc-editor.org/rfc/rfc7766</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9539">[RFC9539]</dt>
+      <dd>
+<span class="refAuthor">Gillmor, D. K., Ed.</span>, <span class="refAuthor">Salazar, J., Ed.</span>, and <span class="refAuthor">P. Hoffman, Ed.</span>, <span class="refTitle">"Unilateral Opportunistic Deployment of Encrypted Recursive-to-Authoritative DNS"</span>, <span class="seriesInfo">RFC 9539</span>, <span class="seriesInfo">DOI 10.17487/RFC9539</span>, <time datetime="2024-02" class="refDate">February 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9539">https://www.rfc-editor.org/rfc/rfc9539</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-A">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-A-1">This text is derived from an earlier version of this document, written by the
+other authors, who acknowledged the participants of the DELEG Working Group, Peter
+Thomassen, Christian Elmerot, John Todd, Peter Koch, Willem Toorop and
+Peter van Dijk.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<p id="appendix-A-2">The idea of using SVCB records at "_dns" names to signal the transports accepted by
+authoritative nameservers appeared in 2021 in
+<span>[<a href="#I-D.rescorla-dprive-adox-latest" class="cite xref">I-D.rescorla-dprive-adox-latest</a>]</span>, by Tommy Pauly, Eric Rescorla, David Schinazi
+and Christopher A. Wood. That document took a different approach to deployment and
+operations. DELEG <span>[<a href="#I-D.ietf-deleg" class="cite xref">I-D.ietf-deleg</a>]</span> also uses SvcParams to describe nameservers.<a href="#appendix-A-2" class="pilcrow">¶</a></p>
+<p id="appendix-A-3">This version was prepared by Joe Abley with the help of an AI tool. Claude Code
+(Claude Opus 5.6, Anthropic) was used to explore ideas, to research prior work,
+to check statements about other documents and IANA registries, to check the
+document for internal consistency, and to draft and edit text. It is difficult
+to assess precisely how much each contributed.<a href="#appendix-A-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-B">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Johan Stenstam</span></div>
+<div dir="auto" class="left"><span class="org">The Swedish Internet Foundation</span></div>
+<div dir="auto" class="left"><span class="country-name">Sweden</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:johan.stenstam@internetstiftelsen.se" class="email">johan.stenstam@internetstiftelsen.se</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Leon Fernandez</span></div>
+<div dir="auto" class="left"><span class="org">The Swedish Internet Foundation</span></div>
+<div dir="auto" class="left"><span class="country-name">Sweden</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:leon.fernandez@internetstiftelsen.se" class="email">leon.fernandez@internetstiftelsen.se</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Erik Bergström</span></div>
+<div dir="auto" class="left"><span class="org">The Swedish Internet Foundation</span></div>
+<div dir="auto" class="left"><span class="country-name">Sweden</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:erik.bergstrom@internetstiftelsen.se" class="email">erik.bergstrom@internetstiftelsen.se</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Philip Homburg</span></div>
+<div dir="auto" class="left"><span class="org">NLnet Labs</span></div>
+<div dir="auto" class="left"><span class="country-name">Netherlands</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:philip@nlnetlabs.nl" class="email">philip@nlnetlabs.nl</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Sara Dickinson</span></div>
+<div dir="auto" class="left"><span class="org">Sinodun IT</span></div>
+<div dir="auto" class="left"><span class="country-name">United Kingdom</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:sara@sinodun.com" class="email">sara@sinodun.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Joe Abley</span></div>
+<div dir="auto" class="left"><span class="org">Cloudflare</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:jabley@cloudflare.com" class="email">jabley@cloudflare.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
