@@ -13,7 +13,8 @@
 
 How operators of authoritative nameservers use SVCB records at `_dns` names to publish the encrypted transports that they accept, and how resolvers obtain and use those records.
 
-* [The draft](draft-johani-dnsop-transport-signaling.md)
+* [Editor's copy](https://draft-jabley.github.io/draft-johani-dnsop-transport-signaling/draft-johani-dnsop-transport-signaling.html)
+* [Source](draft-johani-dnsop-transport-signaling.md)
 * [Differences from the original](DIFFERENCES.md), with reasons
 * [The companion draft](https://github.com/draft-jabley/draft-johani-dnsop-svcb-oots)
 
@@ -35,6 +36,6 @@ $ make
 Command line usage requires that you have the necessary software installed.  See
 [the instructions](https://github.com/martinthomson/i-d-template/blob/main/doc/SETUP.md).
 
-The GitHub workflows that normally accompany this template, which publish an
-editor's copy and submit tagged versions to the datatracker, have been left out
-on purpose.
+The GitHub workflow that builds the editor's copy is the usual one for this
+template. The workflow that submits tagged versions to the datatracker has been
+left out on purpose. Do not add it.
