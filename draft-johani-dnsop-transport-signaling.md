@@ -145,6 +145,10 @@ the nameserver name. A TargetName of "." is not useful here. It refers to the
 owner name of the SVCB record ({{Section 2.5.2 of RFC9460}}), which begins with
 "_dns" and does not normally have address records.
 
+The TargetName is also the name that resolvers use to authenticate the nameserver
+({{authentication}}). Operators SHOULD configure nameservers with certificates
+that are valid for the TargetName.
+
 A nameserver known by more than one name needs a signal for each of them.
 AliasMode allows all of them to refer to a signal maintained in one place.
 In this example, the operator of example.org uses names in its own zone
@@ -293,13 +297,22 @@ this.
 
 ## Server Authentication {#authentication}
 
-The authentication name of a nameserver, as defined in {{Section 3 of
-RFC9461}}, is the nameserver name.
+The authentication name of a nameserver is the TargetName of the ServiceMode record
+that the resolver is using. {{Section 3 of RFC9461}} uses the service name,
+which here would be the nameserver name, unless otherwise specified. This document
+specifies otherwise.
 
-That name is chosen by whoever publishes the NS record. Many different names can
-refer to the same nameserver, and its operator does not generally know what they
-all are. A nameserver therefore cannot be expected to present a certificate that
-is valid for every name that a resolver might use for it.
+The nameserver name is chosen by whoever publishes the NS record. Many different
+names can refer to the same nameserver, and its operator does not generally know
+what they all are, so a nameserver cannot be expected to present a certificate that
+is valid for all of them. Signals for all of those names can lead to the same
+TargetName, which the operator does know.
+
+{{Section 8.1 of RFC9461}} does not require DNSSEC, because the authentication name
+that it uses does not depend on the contents of SVCB records. Here it does. A
+resolver MUST NOT consider a nameserver to be authenticated unless every SVCB
+record used to obtain the TargetName, including any in AliasMode, has been
+validated using DNSSEC.
 
 The names of a zone's nameservers often come from a referral that is not
 protected by DNSSEC. Even successful authentication of a nameserver
