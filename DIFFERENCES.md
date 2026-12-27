@@ -9,6 +9,8 @@ Compared with `draft-johani-dnsop-transport-signaling-03` (2 November 2026).
 | Examples use the nameserver name as the TargetName, not `.`. | In RFC 9460, `.` means the owner name of the SVCB record. For `_dns.ns1.example.net` that is a name with no addresses. |
 | "OOTS" is no longer the name of the mechanism, its modes or its EDNS(0) option. The option is called DTS, the abbreviation used in the -02 version. | The name of a temporary mechanism shouldn't be left behind in the permanent one. |
 | The nameserver is authenticated using the TargetName. Resolvers must attempt this, and use Do53 if it fails. DNSSEC is recommended for signals but not required, and the Security Considerations describe what is lost without it. | A nameserver can be known by many names, and its operator doesn't generally know them all. The operator does know the TargetName. Requiring it leads towards a world where nearly all queries are authenticated and encrypted. The original refers to RFC 8310 without saying which name to use, and allows connections to be used when authentication fails. |
+| Fallback to Do53 uses the addresses of the nameserver name, never those of a different TargetName. | Do53 is what the resolver would have used without a signal. The TargetName might not be a Do53 server at all. |
+| A resolver can have a policy of never using Do53, and return SERVFAIL instead. | An attacker can force fallback to Do53. A resolver acting for clients that want everything encrypted needs to be able to refuse. |
 | Privacy Considerations, monitoring advice and general motivation are gone. | The document covers publishing and using signals. The wider aims belong elsewhere. |
 | Rules are given for including signals in the additional section: whole RRSets only, with RRSIGs if signed, and never setting TC. | The original leaves this to implementations, and describes one method in an appendix. |
 | An operator must add a transport before signaling it, and must stop signaling it before removing it. | Not covered in the original. |
@@ -18,7 +20,7 @@ Compared with `draft-johani-dnsop-transport-signaling-03` (2 November 2026).
 ## Kept
 
 * The two ways of obtaining a signal: direct queries, and an EDNS(0) option that asks for signals in additional data.
-* Fallback to Do53 in every case.
+* Fallback to Do53, by default.
 * No change to zones or to their parents.
 
 ## Open questions

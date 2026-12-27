@@ -147,7 +147,7 @@ owner name of the SVCB record ({{Section 2.5.2 of RFC9460}}), which begins with
 
 The TargetName is also the name that resolvers use to authenticate the nameserver
 ({{authentication}}). A nameserver MUST present a certificate that is valid for the
-TargetName. Resolvers will otherwise use Do53, as if there were no signal.
+TargetName. Resolvers will otherwise behave as if the connection had failed.
 
 A nameserver known by more than one name needs a signal for each of them.
 AliasMode allows all of them to refer to a signal maintained in one place.
@@ -281,11 +281,17 @@ NS RRSet.
 
 ## Fallback to Do53 {#fallback}
 
-A resolver that uses signals is SVCB-optional, as defined in
-{{Section 3 of RFC9460}}. If there is no signal, if the signal cannot be
+Except as described in {{strict}}, a resolver that uses signals is SVCB-optional, as
+defined in {{Section 3 of RFC9460}}. If there is no signal, if the signal cannot be
 obtained for any reason, or if a connection using a transport listed in the
 signal fails, the resolver MUST fall back to Do53. Failure to authenticate the
 nameserver is a connection failure ({{authentication}}).
+
+Queries sent using Do53 are sent to the addresses of the nameserver name, as they
+would be if there were no signal. They MUST NOT be sent to the addresses of a
+different TargetName. For example, if the signal for ns1.example.com has a TargetName
+of doh.example.net, and doh.example.net cannot be authenticated, the resolver sends
+its queries to ns1.example.com.
 
 This is different from the general advice in {{Section 3.1 of RFC9460}} and
 {{Section 8.2 of RFC9461}}, which is intended for clients that can treat
@@ -296,6 +302,15 @@ A resolver SHOULD remember that a transport has failed at a nameserver
 address, and SHOULD NOT try it again at that address for a period of time
 chosen by local policy. {{Section 4 of RFC9539}} describes one way to do
 this.
+
+## Resolvers That Require Encryption {#strict}
+
+A resolver MAY have a local policy, for all of its clients or for some of them, that
+queries are only sent over transports that are encrypted and authenticated. Such a
+resolver does not fall back to Do53. If it cannot send a query to any of a zone's
+nameservers in accordance with the policy, it responds to its client with SERVFAIL.
+
+How a client asks for this treatment is outside the scope of this document.
 
 ## Server Authentication {#authentication}
 
@@ -322,8 +337,7 @@ therefore does not show that the nameserver is authoritative for the zone
 As required by {{Section 8.1 of RFC9461}}, a resolver that connects to a nameserver
 using a transport listed in a signal MUST attempt to authenticate the nameserver,
 and MUST NOT send queries over the connection until it has succeeded. It MUST treat
-failure to authenticate the nameserver as a connection failure, and fall back to
-Do53 ({{fallback}}).
+failure to authenticate the nameserver as a connection failure ({{fallback}}).
 
 This is different from {{RFC9539}}, in which resolvers accept any certificate. There,
 the resolver is guessing that an encrypted transport is available. Here, the
@@ -359,7 +373,7 @@ from the additional section of a response.
 
 Removing a signal, or replacing it with one that lists transports that do not
 work, causes the resolver to use Do53, as it would have done without this
-document.
+document, unless it requires encryption ({{strict}}).
 
 A forged signal might direct queries to a different TargetName, address or
 port. An attacker able to forge a signal can usually forge the address records
@@ -370,7 +384,9 @@ that limit them.
 An attacker that can interfere with a connection can cause authentication to fail,
 and so cause the resolver to send its queries over Do53, where they can be read by
 anybody on the path. Accepting the connection without authentication would hide the
-queries from passive observers, but not from the attacker.
+queries from passive observers, but not from the attacker. A resolver that requires
+encryption is not affected in this way ({{strict}}), but the attacker can prevent it
+from resolving names.
 
 If a signal is not protected by DNSSEC, an attacker can also replace the TargetName
 with a name for which it has a valid certificate. Successful authentication then
