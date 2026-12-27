@@ -173,9 +173,10 @@ previous signal to expire from caches.
 
 ## DNSSEC
 
-This document does not require the zone that contains a signal to be
-signed. Signing it allows a validating resolver to detect a signal that has
-been modified.
+Signing the zone that contains a signal is a good idea, because it allows a
+validating resolver to detect a signal that has been modified. It is not
+required. Operators can publish signals in unsigned zones, and resolvers can use
+signals that have not been validated.
 
 # Obtaining a Signal {#obtaining}
 
@@ -308,11 +309,9 @@ what they all are, so a nameserver cannot be expected to present a certificate t
 is valid for all of them. Signals for all of those names can lead to the same
 TargetName, which the operator does know.
 
-{{Section 8.1 of RFC9461}} does not require DNSSEC, because the authentication name
-that it uses does not depend on the contents of SVCB records. Here it does. A
-resolver MUST NOT consider a nameserver to be authenticated unless every SVCB
-record used to obtain the TargetName, including any in AliasMode, has been
-validated using DNSSEC.
+DNSSEC is not required in order to authenticate a nameserver in this way. If the
+signal has not been validated, however, the TargetName might have been supplied by
+an attacker ({{security}}).
 
 The names of a zone's nameservers often come from a referral that is not
 protected by DNSSEC. Even successful authentication of a nameserver
@@ -345,7 +344,7 @@ Including signals in additional data makes responses larger. This affects
 only responses to queries with the DTS option, and nameservers can omit
 signals that do not fit ({{passive}}).
 
-# Security Considerations
+# Security Considerations {#security}
 
 An attacker that can modify responses to a resolver can remove, replace or
 forge a signal that is not protected by DNSSEC, and can remove one that is
@@ -360,6 +359,13 @@ port. An attacker able to forge a signal can usually forge the address records
 of the nameserver too, and so gains little. {{Section 4.2 of RFC9461}}
 describes attacks that use the "port" SvcParam, and restrictions on its use
 that limit them.
+
+If a signal is not protected by DNSSEC, an attacker can also replace the TargetName
+with a name for which it has a valid certificate. Successful authentication then
+shows only that the resolver has connected to the server named in the signal that
+it received. {{Section 8.1 of RFC9461}} avoids this by using an authentication name
+that does not come from an SVCB record, which is not practical here
+({{authentication}}).
 
 The answers that a resolver receives are protected by DNSSEC, where it is
 used, in the same way over any transport.
