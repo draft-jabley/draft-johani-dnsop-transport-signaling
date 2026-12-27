@@ -22,6 +22,6 @@ Compared with `draft-johani-dnsop-transport-signaling-03` (2 November 2026).
 
 ## Open questions
 
-1. **Authentication.** RFC 9461 section 8.1 says that clients MUST authenticate the server. This text says that the requirement does not apply here. Does that need a formal update to RFC 9461? The original doesn't mention the conflict.
+1. **Authentication.** RFC 9461 section 8.1 says that clients MUST authenticate the server. This text says that the requirement does not apply here, because a nameserver can be known by many names, and its operator doesn't generally know them all. Does that need a formal update to RFC 9461? The original doesn't mention the conflict.
 2. **The EDNS(0) option.** It is the only new protocol element left in this document. Would direct queries be enough, with the option in a document of its own?
 3. **Do53.** This text says that nameservers must continue to accept Do53. The original allowed `do53:0`.

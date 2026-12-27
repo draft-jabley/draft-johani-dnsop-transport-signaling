@@ -296,6 +296,11 @@ this.
 The authentication name of a nameserver, as defined in {{Section 3 of
 RFC9461}}, is the nameserver name.
 
+That name is chosen by whoever publishes the NS record. Many different names can
+refer to the same nameserver, and its operator does not generally know what they
+all are. A nameserver therefore cannot be expected to present a certificate that
+is valid for every name that a resolver might use for it.
+
 The names of a zone's nameservers often come from a referral that is not
 protected by DNSSEC. Even successful authentication of a nameserver
 therefore does not show that the nameserver is authoritative for the zone
