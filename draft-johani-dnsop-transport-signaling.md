@@ -416,12 +416,15 @@ The use of the "_dns" node name with SVCB records is already registered, by
 {:numbered="false"}
 
 This text is derived from an earlier version of this document, written by the
-other authors. Similar uses of SVCB records for authoritative nameservers were
-described in 2021 in {{?I-D.rescorla-dprive-adox-latest}}. DELEG
-{{?I-D.ietf-deleg}} also uses SvcParams to describe nameservers. That earlier version
-acknowledged the participants of the DELEG Working Group, Peter
+other authors, who acknowledged the participants of the DELEG Working Group, Peter
 Thomassen, Christian Elmerot, John Todd, Peter Koch, Willem Toorop and
 Peter van Dijk.
+
+The idea of using SVCB records at "_dns" names to signal the transports accepted by
+authoritative nameservers appeared in 2021 in
+{{?I-D.rescorla-dprive-adox-latest}}, by Tommy Pauly, Eric Rescorla, David Schinazi
+and Christopher A. Wood. That document took a different approach to deployment and
+operations. DELEG {{?I-D.ietf-deleg}} also uses SvcParams to describe nameservers.
 
 This version was prepared by Joe Abley with the help of an AI tool. Claude Code
 (Claude Opus 5.6, Anthropic) was used to explore ideas, to research prior work,
